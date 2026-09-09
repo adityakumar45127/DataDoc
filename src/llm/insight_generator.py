@@ -1,109 +1,46 @@
-from src.llm.llm_router import (
-    generate_structured_with_fallback
-)
+"""
+AI Business Insights Generator.
 
-from src.llm.prompts import (
-    SYSTEM_PROMPT,
-    INSIGHT_PROMPT
-)
+Purpose:
+Coordinates the generation of structured business insights from a DataFrame.
+Profiles the dataset using profile_dataset(), formats the INSIGHT_PROMPT,
+and invokes the multi-tier LLM router requesting validated BusinessInsight Pydantic objects.
 
-from src.data_processing.dataset_profiler import (
-    profile_dataset
-)
+Key Functions:
+- generate_ai_insights(df): Profiles df, constructs prompt, invokes LLM with fallback, and returns BusinessInsight.
+"""
 
-from src.llm.output_schema import (
-    BusinessInsight
-)
+from src.llm.llm_router import generate_structured_with_fallback
+from src.llm.prompts import SYSTEM_PROMPT, INSIGHT_PROMPT
+from src.data_processing.dataset_profiler import profile_dataset
+from src.llm.output_schema import BusinessInsight
 
-
-# ==================================================
-# GENERATE AI BUSINESS INSIGHTS
-# ==================================================
 
 def generate_ai_insights(df):
-
-    # ----------------------------------------------
-    # Profile dataset
-    # ----------------------------------------------
-
-    dataset_profile = profile_dataset(
-        df
-    )
-
-
-    # ----------------------------------------------
-    # Build prompt
-    # ----------------------------------------------
+    """Profiles a dataset and generates validated structured AI business insights."""
+    dataset_profile = profile_dataset(df)
 
     prompt = INSIGHT_PROMPT.format(
-
         system_prompt=SYSTEM_PROMPT,
-
-        rows=dataset_profile[
-            "rows"
-        ],
-
-        columns=dataset_profile[
-            "columns"
-        ],
-
-        column_names=dataset_profile[
-            "column_names"
-        ],
-
-        missing_values=dataset_profile[
-            "missing_values"
-        ],
-
-        duplicate_rows=dataset_profile[
-            "duplicate_rows"
-        ],
-
-        numerical_columns=dataset_profile[
-            "numerical_columns"
-        ],
-
-        categorical_columns=dataset_profile[
-            "categorical_columns"
-        ],
-
-        numerical_summary=dataset_profile[
-            "numerical_summary"
-        ],
-
-        unique_values=dataset_profile[
-            "unique_values"
-        ]
-
+        rows=dataset_profile["rows"],
+        columns=dataset_profile["columns"],
+        column_names=dataset_profile["column_names"],
+        missing_values=dataset_profile["missing_values"],
+        duplicate_rows=dataset_profile["duplicate_rows"],
+        numerical_columns=dataset_profile["numerical_columns"],
+        categorical_columns=dataset_profile["categorical_columns"],
+        numerical_summary=dataset_profile["numerical_summary"],
+        unique_values=dataset_profile["unique_values"],
     )
-
-
-    # ----------------------------------------------
-    # Gemini → Ollama fallback
-    # ----------------------------------------------
 
     response = generate_structured_with_fallback(
-
         prompt,
-
         BusinessInsight
-
     )
 
-
-    # ----------------------------------------------
-    # Validate response
-    # ----------------------------------------------
-
-    if not isinstance(
-        response,
-        BusinessInsight
-    ):
-
+    if not isinstance(response, BusinessInsight):
         raise RuntimeError(
-            "The LLM returned an invalid "
-            "BusinessInsight response."
+            "The LLM returned an invalid BusinessInsight response."
         )
-
 
     return response
