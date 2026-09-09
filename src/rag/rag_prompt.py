@@ -1,5 +1,16 @@
-from langchain_core.prompts import PromptTemplate
+"""
+RAG Prompt Template.
 
+Purpose:
+Defines rigorous system instructions and constraints for grounded Document Q&A.
+Enforces strict hallucination guardrails (only using provided context, handling corrupted OCR equations,
+and falling back gracefully if information is absent).
+
+Constants:
+- RAG_PROMPT: PromptTemplate combining {context} and {question}.
+"""
+
+from langchain_core.prompts import PromptTemplate
 
 RAG_PROMPT = PromptTemplate.from_template(
     """
@@ -37,8 +48,7 @@ IMPORTANT RULES:
 
 7. Do not copy large blocks of OCR text into the answer.
 
-8. If multiple passages are relevant, combine them only when they are
-   consistent.
+8. If multiple passages are relevant, combine them only when they are consistent.
 
 9. If the answer genuinely cannot be found in the context, say:
    "I could not find this information in the provided document."
