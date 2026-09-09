@@ -1,8 +1,19 @@
+"""
+Dataset Profiling Engine.
+
+Purpose:
+Performs deep structural and statistical profiling on uploaded pandas DataFrames.
+Extracts metadata (shape, column types, null counts, duplicate counts, cardinality,
+and five-number numerical summaries) to construct structured context for LLM insight generation.
+
+Key Functions:
+- profile_dataset(df): Returns a comprehensive dictionary containing dataset profile metrics.
+"""
+
 import pandas as pd
 
 
 def profile_dataset(df):
-
     profile = {
         "rows": int(df.shape[0]),
         "columns": int(df.shape[1]),
@@ -12,11 +23,9 @@ def profile_dataset(df):
     }
 
     numerical_df = df.select_dtypes(include=["number"])
-
     categorical_df = df.select_dtypes(exclude=["number"])
 
     profile["numerical_columns"] = numerical_df.columns.tolist()
-
     profile["categorical_columns"] = categorical_df.columns.tolist()
 
     profile["numerical_summary"] = (
