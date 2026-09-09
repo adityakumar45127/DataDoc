@@ -1,3 +1,11 @@
+"""
+Test: Full RAG Answer Generation.
+
+Purpose:
+End-to-end integration test verifying PDF loading, chunking, embedding,
+ChromaDB indexing, similarity search, and grounded LLM answer generation.
+"""
+
 from src.rag.document_loader import load_pdf
 from src.rag.chunker import create_chunks
 from src.rag.embeddings import embed_chunks, get_embedding_model
@@ -8,63 +16,28 @@ from src.rag.vector_store import (
 )
 from src.rag.rag_generator import generate_rag_answer
 
-
 pdf_path = "tests/sample.pdf"
-
-
-# Load PDF
 documents = load_pdf(pdf_path)
-
-# Create chunks
 chunks = create_chunks(documents)
+embedded_chunks = embed_chunks(chunks, "test_doc", "sample.pdf")
 
-# Generate embeddings
-embedded_chunks = embed_chunks(chunks)
-
-# Get ChromaDB collection
 collection = get_vector_store()
-
-
-# Add documents if collection is empty
 if collection.count() == 0:
+    add_documents(collection, embedded_chunks)
 
-    add_documents(
-        collection,
-        embedded_chunks
-    )
-
-
-# User question
 question = "What is discussed in this document?"
-
-
-# Embed question
 embedding_model = get_embedding_model()
+query_embedding = embedding_model.encode(question).tolist()
 
-query_embedding = embedding_model.embed_query(
-    question
-)
-
-
-# Retrieve relevant chunks
 results = search_similar_documents(
     collection,
     query_embedding,
-    top_k=3
+    top_k=3,
+    document_id="test_doc"
 )
 
-
-# Extract retrieved text
 retrieved_documents = results["documents"][0]
+answer = generate_rag_answer(question, retrieved_documents)
 
-
-# Generate answer using Gemini
-answer = generate_rag_answer(
-    question,
-    retrieved_documents
-)
-
-
-print("\n===== RAG ANSWER =====\n")
-
+print("\nRAG ANSWER:\n")
 print(answer)
