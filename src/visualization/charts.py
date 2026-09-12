@@ -16,7 +16,6 @@ Key Functions:
 import pandas as pd
 import streamlit as st
 import plotly.express as px
-import plotly.figure_factory as ff
 
 
 def show_missing_value_chart(df):
@@ -64,15 +63,14 @@ def show_correlation_heatmap(df):
 
     corr = numerical_df.corr()
 
-    fig = ff.create_annotated_heatmap(
-        z=corr.values,
-        x=list(corr.columns),
-        y=list(corr.index),
-        annotation_text=round(corr, 2).values,
-        colorscale="Viridis",
-        showscale=True
+    fig = px.imshow(
+        corr,
+        text_auto=".2f",
+        color_continuous_scale="Viridis",
+        aspect="auto",
+        title="Correlation Heatmap"
     )
-    fig.update_layout(title="Correlation Heatmap")
+    fig.update_layout(xaxis_title="", yaxis_title="")
     st.plotly_chart(fig, use_container_width=True)
 
 
