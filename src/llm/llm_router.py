@@ -21,7 +21,8 @@ Key Functions:
 import os
 from langchain_ollama import ChatOllama
 from langchain_groq import ChatGroq
-from src.llm.gemini_client import llm as gemini_llm
+from src.llm.gemini_client import get_llm as get_gemini_llm, llm as gemini_llm
+from src.utils.env_loader import get_groq_api_key
 
 # Local Ollama configuration
 local_llm = ChatOllama(
@@ -29,15 +30,18 @@ local_llm = ChatOllama(
     temperature=0
 )
 
-# Groq cloud model configuration
-groq_api_key = os.getenv("GROQ_API_KEY")
-groq_llm = None
-if groq_api_key:
-    groq_llm = ChatGroq(
-        model="llama-3.3-70b-versatile",
-        temperature=0,
-        groq_api_key=groq_api_key
-    )
+
+def get_groq_llm():
+    """Returns configured Groq model instance if key is available."""
+    groq_api_key = get_groq_api_key()
+    if groq_api_key:
+        return ChatGroq(
+            model="llama-3.3-70b-versatile",
+            temperature=0,
+            groq_api_key=groq_api_key
+        )
+    return None
+
 
 
 def is_invalid_answer(response):
@@ -80,7 +84,8 @@ def generate_with_fallback(prompt):
     # Tier 1: Try Gemini
     try:
         print("\nLLM PROVIDER: GEMINI")
-        gemini_response = gemini_llm.invoke(prompt)
+        gemini_client = get_gemini_llm()
+        gemini_response = gemini_client.invoke(prompt)
         print("Gemini response generated successfully.")
         if not is_invalid_answer(gemini_response):
             return gemini_response
@@ -89,10 +94,11 @@ def generate_with_fallback(prompt):
         print(f"\nGEMINI FAILED: {e}")
 
     # Tier 2: Try Groq
-    if groq_llm:
+    groq_client = get_groq_llm()
+    if groq_client:
         try:
             print("\nLLM PROVIDER: GROQ")
-            groq_response = groq_llm.invoke(prompt)
+            groq_response = groq_client.invoke(prompt)
             print("Groq response generated successfully.")
             if not is_invalid_answer(groq_response):
                 return groq_response
@@ -117,7 +123,8 @@ def generate_structured_with_fallback(prompt, output_schema):
     # Tier 1: Gemini structured output
     try:
         print("\nSTRUCTURED LLM: GEMINI")
-        structured_gemini = gemini_llm.with_structured_output(output_schema)
+        gemini_client = get_gemini_llm()
+        structured_gemini = gemini_client.with_structured_output(output_schema)
         response = structured_gemini.invoke(prompt)
         print("Gemini structured response generated successfully.")
         if response is not None:
@@ -126,10 +133,11 @@ def generate_structured_with_fallback(prompt, output_schema):
         print(f"\nGEMINI STRUCTURED FAILED: {e}")
 
     # Tier 2: Groq structured output
-    if groq_llm:
+    groq_client = get_groq_llm()
+    if groq_client:
         try:
             print("\nSTRUCTURED LLM: GROQ")
-            structured_groq = groq_llm.with_structured_output(output_schema)
+            structured_groq = groq_client.with_structured_output(output_schema)
             response = structured_groq.invoke(prompt)
             print("Groq structured response generated successfully.")
             if response is not None:

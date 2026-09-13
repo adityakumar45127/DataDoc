@@ -14,11 +14,12 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from src.utils.env_loader import get_google_api_key
 
 
-def get_llm():
+def get_llm(model="gemini-3.6-flash"):
     """Returns configured Gemini model instance."""
+    api_key = get_google_api_key()
     return ChatGoogleGenerativeAI(
-        model="gemini-1.5-flash",
-        google_api_key=get_google_api_key(),
+        model=model,
+        google_api_key=api_key,
         temperature=0.2
     )
 
