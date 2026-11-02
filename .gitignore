@@ -25,3 +25,7 @@ tests/*.pdf
 
 # Generated ChromaDB
 data/chroma_db/
+
+# Node.js
+node_modules/
+cron/.env

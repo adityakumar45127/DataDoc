@@ -1,0 +1,15 @@
+{
+  "name": "datadoc-keep-alive",
+  "version": "1.0.0",
+  "description": "Cron job to keep the DataDoc Streamlit app awake on Streamlit Community Cloud",
+  "type": "module",
+  "main": "cron.js",
+  "scripts": {
+    "start": "node cron.js"
+  },
+  "dependencies": {
+    "node-cron": "^3.0.3",
+    "node-fetch": "^3.3.2"
+  }
+}
+
