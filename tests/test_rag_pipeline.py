@@ -316,8 +316,8 @@ def test_router_fallback_and_structured_logging(caplog):
 
     router = LLMRouter(
         providers=[
-            ProviderSpec("Gemini", "gemini-3.6-flash", _failing_gemini),
-            ProviderSpec("Groq", "llama-3.3-70b-versatile", _working_groq),
+            ProviderSpec("Gemini", "gemini-3.5-flash-lite", _failing_gemini),
+            ProviderSpec("Groq", "openai/gpt-oss-120b", _working_groq),
             ProviderSpec("Ollama", "llama3.2", lambda: None),
         ]
     )

@@ -14,6 +14,9 @@ data/chroma_db/
 data/bm25/
 data/uploads/
 
+# Evaluation Checkpoints
+eval/checkpoint.json
+
 # IDE Files
 .vscode/
 
@@ -24,8 +27,8 @@ Thumbs.db
 # Streamlit Secrets
 .streamlit/secrets.toml
 
-# Uploaded / generated test files
-tests/*.pdf
+# PDFs (keep sample test PDF)
+*.pdf
 !tests/sample.pdf
 
 # Node.js

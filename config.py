@@ -31,7 +31,7 @@ FINAL_TOP_K = 5
 
 # LLM Router Defaults
 DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
-DEFAULT_GROQ_MODEL = "llama-3.3-70b-versatile"
+DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 DEFAULT_OLLAMA_MODEL = "llama3.2"
 LLM_TIMEOUT_SECONDS = 12.0
 

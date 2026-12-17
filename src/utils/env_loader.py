@@ -59,7 +59,7 @@ def get_secret(key: str, default: str | None = None) -> str | None:
 
 def get_google_api_key() -> str | None:
     """Fetch the Google Gemini API key from environment or Streamlit secrets."""
-    return get_secret("GOOGLE_API_KEY")
+    return get_secret("GOOGLE_API_KEY") or get_secret("GEMINI_API_KEY")
 
 
 def get_groq_api_key() -> str | None:

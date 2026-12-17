@@ -2,70 +2,245 @@
   {
     "id": "q01",
     "category": "exact_lookup",
-    "question": "[PLACEHOLDER] What exact numerical result or formula is derived in Example 4.4.3?",
-    "ground_truth": "[PLACEHOLDER] Replace with the exact value, formula, or conclusion from Example 4.4.3 in your PDF.",
+    "question": "In Example 4.4.3 (Fig. 4.4.3), what five quantities (a) through (e) are asked to be specified, and how many forward paths are found in the solution?",
+    "ground_truth": "Example 4.4.3 asks to specify (a) forward path, (b) individual loops, (c) path factors, (d) non-touching loops, and (e) the graph determinant. The solution identifies six forward paths (P1 through P6).",
     "expected_pages": [83]
   },
   {
     "id": "q02",
     "category": "exact_lookup",
-    "question": "[PLACEHOLDER] What requirement or threshold is specified in Section 4.2(b)?",
-    "ground_truth": "[PLACEHOLDER] Replace with the exact rule, date, or threshold defined in Section 4.2(b).",
-    "expected_pages": [42]
+    "question": "In Illustrative Example 4.1.1 (Fig. 4.1.1), which nodes are the input, intermediate, and output nodes, and what are the forward path transmittance and loop transmittance?",
+    "ground_truth": "In Illustrative Example 4.1.1, x1 is the input node, x2 is the intermediate variable node, and x3 is the output (dependent variable) node. The forward path transmittance is ab and the loop transmittance is bc.",
+    "expected_pages": [75]
   },
   {
     "id": "q03",
     "category": "exact_lookup",
-    "question": "[PLACEHOLDER] What are the exact dimensions, parameters, or SKU code listed in Table 2.1?",
-    "ground_truth": "[PLACEHOLDER] Replace with the exact tabular value or SKU identifier from your PDF.",
-    "expected_pages": [19]
+    "question": "In Example 7.24.1, what is the open-loop transfer function G(s), at what values of s do the root loci start (K = 0), and what damping ratio is specified?",
+    "ground_truth": "In Example 7.24.1, the open-loop transfer function is G(s) = K / (s(s + 4)). The root loci start at s = 0 and s = -4 for K = 0, and the specified damping ratio is 0.707.",
+    "expected_pages": [336]
   },
   {
     "id": "q04",
     "category": "exact_lookup",
-    "question": "[PLACEHOLDER] On what exact date did the policy or standard in Chapter 1 take effect?",
-    "ground_truth": "[PLACEHOLDER] Replace with the exact effective date stated in your PDF.",
-    "expected_pages": [5]
+    "question": "In Example 9.11.1, what is the transfer function Y(s)/U(s), what two decomposition methods are requested, and where are the closed-loop poles to be placed?",
+    "ground_truth": "Example 9.11.1 gives Y(s)/U(s) = 1 / ((s + 5)(s + 4)) and asks for the state equation using cascade decomposition and direct decomposition. The desired closed-loop poles are placed at s = (-1 ± j2).",
+    "expected_pages": [502]
   },
   {
     "id": "q05",
-    "category": "multi_page",
-    "question": "[PLACEHOLDER] Compare the assumptions in Section 3.1 with the experimental results reported in Section 3.4.",
-    "ground_truth": "[PLACEHOLDER] Replace with a synthesis combining facts from both sections across multiple pages.",
-    "expected_pages": [54, 61]
+    "category": "exact_lookup",
+    "question": "In Problem 5.4, what load current, load voltage, armature resistance, and field current are given for the separately excited D.C. generator?",
+    "ground_truth": "Problem 5.4 states that a full load current of 50 A at 150 V is supplied to a resistive load by a separately excited D.C. generator with an armature resistance of 0.5 ohm and a field current of 0.5 A supplied by a battery.",
+    "expected_pages": [137]
   },
   {
     "id": "q06",
-    "category": "multi_page",
-    "question": "[PLACEHOLDER] Summarize all steps of the workflow described across Chapter 5 and identify its failure modes.",
-    "ground_truth": "[PLACEHOLDER] Replace with the end-to-end summary grounded across the relevant chapter pages.",
-    "expected_pages": [112, 115, 118]
+    "category": "exact_lookup",
+    "question": "In Problem 5.5 (Fig. 5P-4), what are the motor rpm-to-field-current ratio, the tachogenerator constant Ktg, and the required speed tolerance?",
+    "ground_truth": "In Problem 5.5, the motor rpm-to-field-current ratio is 100 rpm/A, the tachogenerator constant is Ktg = 0.25 V/rpm, and the speed is to be maintained within 1% of 100 rpm.",
+    "expected_pages": [137]
   },
   {
     "id": "q07",
-    "category": "multi_page",
-    "question": "[PLACEHOLDER] How do the boundary conditions introduced in Section 2.2 affect the stability theorem in Section 6.1?",
-    "ground_truth": "[PLACEHOLDER] Replace with the multi-page explanation linking Section 2.2 and Section 6.1.",
-    "expected_pages": [28, 140]
+    "category": "exact_lookup",
+    "question": "How are phase crossover frequency and gain crossover frequency defined on the Nyquist plot, and what is Eq. (7.33) for phase margin?",
+    "ground_truth": "The phase crossover frequency omega2 is the frequency at which the Nyquist plot crosses the negative real axis, while the gain crossover frequency omega1 is the frequency at which the Nyquist plot crosses the unit circle. Eq. (7.33) defines phase margin as P.M. = 180 degrees + angle G(j*omega1)H(j*omega1).",
+    "expected_pages": [256]
   },
   {
     "id": "q08",
-    "category": "unanswerable",
-    "question": "[PLACEHOLDER] What is the company's Q4 2030 stock buyback authorization amount?",
-    "ground_truth": "Not found in the uploaded document.",
-    "expected_pages": []
+    "category": "exact_lookup",
+    "question": "In Section 7.23, what are the formulas for the angle of departure from a complex pole and the angle of arrival at a complex zero?",
+    "ground_truth": "The angle of departure from a complex pole is phi_d = 180 degrees - (phi_p - phi_z), and the angle of arrival at a complex zero is phi_a = 180 degrees - (phi_z - phi_p), where phi_p and phi_z are the sums of angles subtended by the remaining poles and zeros.",
+    "expected_pages": [336]
   },
   {
     "id": "q09",
+    "category": "exact_lookup",
+    "question": "In Section 10.1 (Fig. 10.1.2) and Section 10.2 (Eq. 10.1), what happens when a function f(t) is sampled twice in synchronism, and how is the ideal sampler output expressed mathematically?",
+    "ground_truth": "When f(t) is sampled twice by two samplers operating in synchronism, the output of the second sampler remains f*(t), i.e., [f*(t)]* = f*(t). In Eq. (10.1), the ideal sampler output is expressed as f*(t) = f(t) * delta_T(t).",
+    "expected_pages": [514]
+  },
+  {
+    "id": "q10",
+    "category": "exact_lookup",
+    "question": "What happens in MATLAB when you run the command sisotool(sys)?",
+    "ground_truth": "Running sisotool(sys) in the MATLAB command window opens a window by default with both the root locus editor and the Bode plot editor displayed simultaneously, allowing interactive gain adjustment and addition or deletion of poles and zeros.",
+    "expected_pages": [559]
+  },
+  {
+    "id": "q11",
+    "category": "exact_lookup",
+    "question": "Which MATLAB functions compute the root locus, convert state-variable form to transfer-function form, and find the inverse Z-transform symbolically?",
+    "ground_truth": "The MATLAB function rlocus computes the root locus, ss2tf converts state-variable form to transfer-function form, and iztrans(F, k) finds the inverse Z-transform symbolically.",
+    "expected_pages": [560]
+  },
+  {
+    "id": "q12",
+    "category": "exact_lookup",
+    "question": "Who is the author of the textbook, when was the Preface to the First Edition written, and what is contained in Appendix I and Appendix II?",
+    "ground_truth": "The author is B.S. Manke, and the Preface to the First Edition was written in Bhopal in October 1987. Appendix I provides answers to odd-numbered problems, while Appendix II contains objective-type multiple choice questions.",
+    "expected_pages": [5]
+  },
+  {
+    "id": "q13",
+    "category": "exact_lookup",
+    "question": "How does Section 1.3 define a servomechanism?",
+    "ground_truth": "Section 1.3 defines a servomechanism as a closed-loop (feedback) control system that uses a power-amplifying device prior to the controller and whose output is mechanical, such as position, velocity, or acceleration.",
+    "expected_pages": [14]
+  },
+  {
+    "id": "q14",
+    "category": "exact_lookup",
+    "question": "According to Short Answer Question Q. 62, what is BIBO stability?",
+    "ground_truth": "BIBO stability means that if every bounded (finite) input applied to a system results in a bounded (finite) output, the system is said to have BIBO stability.",
+    "expected_pages": [669]
+  },
+  {
+    "id": "q15",
+    "category": "multi_page",
+    "question": "Compare open-loop and closed-loop control systems in terms of feedback measurement, accuracy, construction cost, stability, and sensitivity to nonlinearities.",
+    "ground_truth": "Open-loop systems do not measure or feed back the output, so they are simple and cheap, generally stable, depend on input calibration for accuracy, and are affected by element nonlinearities. Closed-loop systems continuously compare feedback with the reference input for higher accuracy and adjust to nonlinearities, though they are more complex, costlier, and can become unstable under certain conditions.",
+    "expected_pages": [14, 15, 660]
+  },
+  {
+    "id": "q16",
+    "category": "multi_page",
+    "question": "Why is the Laplace transform used in control system analysis, and how is a system's transfer function G(s) related to its impulse response?",
+    "ground_truth": "The Laplace transform converts a time-domain differential equation describing a dynamic control system into a frequency-domain algebraic equation. When the input is a unit impulse (R(s) = 1), C(s) = G(s), so the transfer function G(s) is the Laplace transform of the system's impulse response g(t).",
+    "expected_pages": [13, 15, 31]
+  },
+  {
+    "id": "q17",
+    "category": "multi_page",
+    "question": "What are the unilateral property and mathematical definition of a transfer function, and what four steps are used to determine the transfer function of a control system?",
+    "ground_truth": "A transfer function is defined as the ratio of output to input (g = c/r) with a unilateral signal flow direction along the block diagram arrow, assuming zero initial conditions. The four steps are: formulate system equations, take their Laplace transform with zero initial conditions, specify output and input, and take the ratio of output transform to input transform.",
+    "expected_pages": [28, 31]
+  },
+  {
+    "id": "q18",
+    "category": "multi_page",
+    "question": "How does a signal flow graph simplify a block diagram representation, and what four rules govern signal flow graph construction?",
+    "ground_truth": "A signal flow graph simplifies a block diagram by eliminating summing symbols, take-off points, and blocks, representing variables as nodes and transfer functions (transmittances) as directed branches. Its four rules state that signals travel along arrows, input is multiplied by transmittance, a node's signal is the sum of all entering signals, and a node transmits signals along all leaving branches.",
+    "expected_pages": [37, 74, 75]
+  },
+  {
+    "id": "q19",
+    "category": "multi_page",
+    "question": "How does torque generation differ between a field-controlled D.C. motor and a two-phase A.C. servomotor, and how are KT and Kb related in MKS units?",
+    "ground_truth": "In a field-controlled D.C. motor, armature current is kept constant and torque is proportional to field current (T_M = K_f * i_f), whereas a two-phase A.C. servomotor applies a control voltage Vc(t) and a 90-degree phase-shifted reference voltage to produce torque T_M = m*omega_m + K*Vc. Neglecting losses in MKS units, mechanical power equals electrical armature power, yielding K_T = K_b.",
+    "expected_pages": [102, 107]
+  },
+  {
+    "id": "q20",
+    "category": "multi_page",
+    "question": "What four standard input test signals are used in Chapter 6, and what information do the transient and steady-state parts of the time response provide?",
+    "ground_truth": "Chapter 6 uses unit step, unit ramp, unit parabolic, and unit impulse test signals. The transient response reveals the nature of the response (oscillatory or overdamped) and speed, while the steady-state response reveals system accuracy and steady-state error as time approaches infinity.",
+    "expected_pages": [139, 140]
+  },
+  {
+    "id": "q21",
+    "category": "multi_page",
+    "question": "Compare the effects of proportional gain increase, derivative (PD) control, and integral (PI) control on steady-state error, peak overshoot, and system stability.",
+    "ground_truth": "Increasing proportional forward-path gain reduces steady-state error and speeds up response but increases maximum overshoot. Adding derivative (PD) control reduces peak overshoot by increasing damping ratio without acting in steady state, whereas integral (PI) control adds an open-loop pole that increases system order, reducing steady-state error while making the system less stable.",
+    "expected_pages": [185, 669]
+  },
+  {
+    "id": "q22",
+    "category": "multi_page",
+    "question": "How do absolute stability and relative stability differ, and how do the s-plane root locations of 1 + G(s)H(s) = 0 classify a linear system?",
+    "ground_truth": "Absolute stability is a qualitative yes/no determination of stability from s-plane root locations, whereas relative stability compares stability using measures like damping ratio, overshoot, gain margin, and phase margin. A system is stable if all characteristic roots lie in the L.H.S. s-plane, marginally stable if non-repeated conjugate roots lie on the imaginary axis, and unstable if any root lies in the R.H.S. s-plane.",
+    "expected_pages": [228, 230]
+  },
+  {
+    "id": "q23",
+    "category": "multi_page",
+    "question": "How do gain margin and phase margin indicate stability on Nyquist and gain-phase plots, and why do they not apply to conditionally stable systems?",
+    "ground_truth": "For a stable system, |G(j*omega2)H(j*omega2)| < 1 and gain crossover frequency omega1 is less than phase crossover frequency omega2, giving positive gain and phase margins; for an unstable system both margins are negative and omega2 < omega1. Conditionally stable systems are stable only within a specific gain range K (decreasing or increasing K causes instability), so gain margin and phase margin concepts do not apply.",
+    "expected_pages": [256, 257]
+  },
+  {
+    "id": "q24",
+    "category": "multi_page",
+    "question": "Summarize the root locus rules from Sections 7.22 and 7.23 for starting/ending points, number of branches, real-axis segments, and breakaway points.",
+    "ground_truth": "Root locus branches start at open-loop poles (K = 0) and terminate at finite open-loop zeros or infinity (K = infinity), with total branches equal to max(P, Z). A segment of the real axis lies on the root locus if the total number of poles and zeros to its right is odd, and breakaway points between two poles occur where dK/ds = 0.",
+    "expected_pages": [335, 336]
+  },
+  {
+    "id": "q25",
+    "category": "multi_page",
+    "question": "Why can forward-path gain adjustment fail to achieve desired performance, and how do phase-lead, phase-lag, and lag-lead compensators differ?",
+    "ground_truth": "Increasing forward-path gain reduces steady-state error but can make the system oscillatory or unstable, requiring a compensation network instead. Phase-lead compensation increases bandwidth and speeds up response while stabilizing higher-type systems, phase-lag improves steady-state accuracy at the cost of reduced bandwidth and slower response, and lag-lead achieves both fast response and improved steady-state accuracy.",
+    "expected_pages": [375, 381]
+  },
+  {
+    "id": "q26",
+    "category": "multi_page",
+    "question": "When is the transfer function approach inadequate compared to state-space analysis, and what three steps determine the state-variable feedback gain matrix K?",
+    "ground_truth": "The transfer function approach is inadequate for multiple-input multiple-output (MIMO) systems and systems with non-zero initial conditions. For state-variable feedback pole placement, K is found by: (1) computing the desired closed-loop characteristic polynomial, (2) forming |sI - (A - BK)| = 0 in terms of K, and (3) equating coefficients of both polynomials.",
+    "expected_pages": [429, 502]
+  },
+  {
+    "id": "q27",
+    "category": "multi_page",
+    "question": "How do sampled-data and digital control systems differ (Figs. 10.0.1 and 10.0.2), why is a hold circuit used, and when can a pulse train be approximated as an impulse train?",
+    "ground_truth": "A sampled-data system samples continuous error signals into a pulse train at period T and feeds a hold circuit so the process receives a continuous signal, whereas a digital control system uses A/D and D/A converters with coded digital data in a digital computer. When pulse width delta_t is much smaller than both the dominant system time constant and sampling time T, the pulse train can be approximated as an impulse train.",
+    "expected_pages": [511, 512, 514]
+  },
+  {
+    "id": "q28",
+    "category": "multi_page",
+    "question": "How does stability mapping from the s-plane to the z-plane work (Fig. 10.10.3), what is the bilinear transformation, and which MATLAB LTI Viewer plots and functions analyze frequency and time responses?",
+    "ground_truth": "Points in the L.H.S. s-plane map inside the unit circle (|z| < 1) in the z-plane for stability while R.H.S. points map outside (|z| > 1), and the bilinear transformation maps z to the w-plane so Routh-Hurwitz can test stability without factoring 1 + GH(z) = 0. In MATLAB, LTI Viewer displays step/impulse, Bode/Nyquist, pole-zero, and Nichols plots alongside functions such as step, impulse, bode, nyquist, nichols, and margin.",
+    "expected_pages": [539, 558, 560]
+  },
+  {
+    "id": "q29",
     "category": "unanswerable",
-    "question": "[PLACEHOLDER] Which third-party cloud vendor hosted the 2029 Kubernetes migration?",
+    "question": "How does scaled dot-product self-attention in a Transformer architecture compute query-key attention weights?",
     "ground_truth": "Not found in the uploaded document.",
     "expected_pages": []
   },
   {
-    "id": "q10",
+    "id": "q30",
     "category": "unanswerable",
-    "question": "[PLACEHOLDER] What biometric authentication protocol was mandated in Appendix Z?",
+    "question": "What anchor-free detection head and C2f backbone improvements were introduced in YOLOv8?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q31",
+    "category": "unanswerable",
+    "question": "How does PyTorch's torch.optim.AdamW optimizer decouple weight decay from adaptive gradient updates?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q32",
+    "category": "unanswerable",
+    "question": "What was NVIDIA's reported Q4 FY2026 data center revenue in billions of dollars?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q33",
+    "category": "unanswerable",
+    "question": "How does Kubernetes HorizontalPodAutoscaler v2 scale pods based on custom Prometheus metrics?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q34",
+    "category": "unanswerable",
+    "question": "What LoRA rank and alpha hyperparameters are recommended for QLoRA 4-bit NormalFloat fine-tuning of Llama 3.3 70B?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q35",
+    "category": "unanswerable",
+    "question": "Which HTTP/3 QUIC congestion control algorithm is enabled by default in Cloudflare Workers?",
     "ground_truth": "Not found in the uploaded document.",
     "expected_pages": []
   }

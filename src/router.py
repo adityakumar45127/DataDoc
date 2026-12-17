@@ -3,7 +3,7 @@ Multi-Tier LLM Router & Fallback Engine.
 
 Routes RAG generation requests across three tiers:
   1. Google Gemini (Primary Cloud LLM — gemini-3.5-flash-lite)
-  2. Groq / LLaMA 3.3 70B (Secondary Cloud LLM — llama-3.3-70b-versatile)
+  2. Groq / GPT-OSS 120B (Secondary Cloud LLM — openai/gpt-oss-120b)
   3. Ollama / LLaMA 3.2 (Local Fallback LLM — llama3.2)
 
 Uses crisp per-provider timeouts (12s default) and logs active provider,
