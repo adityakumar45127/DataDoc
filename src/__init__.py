@@ -1,0 +1,1 @@
+"""DataDoc core package."""

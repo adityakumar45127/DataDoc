@@ -8,8 +8,11 @@ __pycache__/
 # Environment Variables
 .env
 
-# Vector Database
+# Vector Database & Local Indexes
 vector_store/
+data/chroma_db/
+data/bm25/
+data/uploads/
 
 # IDE Files
 .vscode/
@@ -17,14 +20,13 @@ vector_store/
 # OS Files
 .DS_Store
 Thumbs.db
+
 # Streamlit Secrets
 .streamlit/secrets.toml
 
 # Uploaded / generated test files
 tests/*.pdf
-
-# Generated ChromaDB
-data/chroma_db/
+!tests/sample.pdf
 
 # Node.js
 node_modules/

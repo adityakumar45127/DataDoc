@@ -1,0 +1,72 @@
+[
+  {
+    "id": "q01",
+    "category": "exact_lookup",
+    "question": "[PLACEHOLDER] What exact numerical result or formula is derived in Example 4.4.3?",
+    "ground_truth": "[PLACEHOLDER] Replace with the exact value, formula, or conclusion from Example 4.4.3 in your PDF.",
+    "expected_pages": [83]
+  },
+  {
+    "id": "q02",
+    "category": "exact_lookup",
+    "question": "[PLACEHOLDER] What requirement or threshold is specified in Section 4.2(b)?",
+    "ground_truth": "[PLACEHOLDER] Replace with the exact rule, date, or threshold defined in Section 4.2(b).",
+    "expected_pages": [42]
+  },
+  {
+    "id": "q03",
+    "category": "exact_lookup",
+    "question": "[PLACEHOLDER] What are the exact dimensions, parameters, or SKU code listed in Table 2.1?",
+    "ground_truth": "[PLACEHOLDER] Replace with the exact tabular value or SKU identifier from your PDF.",
+    "expected_pages": [19]
+  },
+  {
+    "id": "q04",
+    "category": "exact_lookup",
+    "question": "[PLACEHOLDER] On what exact date did the policy or standard in Chapter 1 take effect?",
+    "ground_truth": "[PLACEHOLDER] Replace with the exact effective date stated in your PDF.",
+    "expected_pages": [5]
+  },
+  {
+    "id": "q05",
+    "category": "multi_page",
+    "question": "[PLACEHOLDER] Compare the assumptions in Section 3.1 with the experimental results reported in Section 3.4.",
+    "ground_truth": "[PLACEHOLDER] Replace with a synthesis combining facts from both sections across multiple pages.",
+    "expected_pages": [54, 61]
+  },
+  {
+    "id": "q06",
+    "category": "multi_page",
+    "question": "[PLACEHOLDER] Summarize all steps of the workflow described across Chapter 5 and identify its failure modes.",
+    "ground_truth": "[PLACEHOLDER] Replace with the end-to-end summary grounded across the relevant chapter pages.",
+    "expected_pages": [112, 115, 118]
+  },
+  {
+    "id": "q07",
+    "category": "multi_page",
+    "question": "[PLACEHOLDER] How do the boundary conditions introduced in Section 2.2 affect the stability theorem in Section 6.1?",
+    "ground_truth": "[PLACEHOLDER] Replace with the multi-page explanation linking Section 2.2 and Section 6.1.",
+    "expected_pages": [28, 140]
+  },
+  {
+    "id": "q08",
+    "category": "unanswerable",
+    "question": "[PLACEHOLDER] What is the company's Q4 2030 stock buyback authorization amount?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q09",
+    "category": "unanswerable",
+    "question": "[PLACEHOLDER] Which third-party cloud vendor hosted the 2029 Kubernetes migration?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  },
+  {
+    "id": "q10",
+    "category": "unanswerable",
+    "question": "[PLACEHOLDER] What biometric authentication protocol was mandated in Appendix Z?",
+    "ground_truth": "Not found in the uploaded document.",
+    "expected_pages": []
+  }
+]

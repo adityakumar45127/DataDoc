@@ -1,74 +1,125 @@
 """
-Main Streamlit Application for DataDoc.
+DataDoc — Document Intelligence & Hybrid RAG Copilot (Streamlit UI).
 
-Purpose:
-Entry point for the DataDoc web application. Orchestrates two primary capabilities:
-  1. Dataset Analytics: Ingests CSV files, profiles schema/statistics, renders Plotly charts,
-     and generates structured AI Business Insights with SHA-256 caching.
-  2. Document Intelligence (RAG): Ingests multi-page PDFs, chunks text, generates vector embeddings,
-     stores in ChromaDB, and performs semantic retrieval for grounded Q&A with source page citations.
-
-Key Workflows:
-- Session State initialization for caching CSV insights and multi-document vector collections.
-- Interactive tabbed interface for Data Profiling, Visual Analytics, and AI Document Q&A.
+Memory-safe entry point for Streamlit Community Cloud (~1 GB RAM limit):
+- Caches SentenceTransformer embedding model, CrossEncoder reranker, and
+  ChromaDB collection with @st.cache_resource so models load once per process.
+- Streams uploaded PDFs in 1 MB chunks to disk during SHA-256 hashing without
+  storing raw PDF bytes or full chunk lists in st.session_state.
+- Provides a sidebar toggle between Hybrid + Rerank and Dense Only (Baseline),
+  active LLM provider badge, per-stage latency metrics, and an expandable
+  "View Sources" inspector.
 """
 
+from __future__ import annotations
+
 import hashlib
-import re
 from pathlib import Path
-import pandas as pd
+from uuid import uuid4
+
 import streamlit as st
+from sentence_transformers import CrossEncoder, SentenceTransformer
 
-from src.data_processing.dataset_summary import show_dataset_summary
-from src.visualization.charts import (
-    show_missing_value_chart,
-    show_data_type_chart,
-    show_correlation_heatmap,
-    show_histogram,
+import config
+from src.ingestion import (
+    BM25DocumentIndex,
+    get_chroma_collection,
+    ingest_pdf,
 )
-from src.llm.ai_pipeline import run_ai_analysis
-from src.rag.document_loader import load_pdf
-from src.rag.chunker import create_chunks
-from src.rag.rag_pipeline import (
-    build_rag_index,
-    ask_rag_question,
-)
+from src.retriever import RetrievalMode, query_document
 
-
-def fix_ai_wording(text):
-    """Fix only the specific malformed AI wording artifact."""
-    text = str(text)
-    text = text.replace("andmanufacturingcost", " and manufacturing cost")
-    text = text.replace("*and manufacturing cost*", "and manufacturing cost")
-    text = re.sub(
-        r"\s+and manufacturing cost\s*\(259\.23\)\s*and manufacturing cost\s*\(156\.41\)",
-        " and manufacturing cost (156.41)",
-        text,
-        flags=re.IGNORECASE,
-    )
-    text = re.sub(
-        r"\s+and manufacturing cost\s*\(259\.23\)\s*\*and manufacturing cost\*\s*\(156\.41\)",
-        " and manufacturing cost (156.41)",
-        text,
-        flags=re.IGNORECASE,
-    )
-    return text
-
-
-# Page Configuration
 st.set_page_config(
-    page_title="DataDoc",
+    page_title=config.APP_TITLE,
     layout="wide",
     initial_sidebar_state="expanded",
 )
 
-# Session State Initialization
-if "csv_file_id" not in st.session_state:
-    st.session_state.csv_file_id = None
 
-if "csv_insights" not in st.session_state:
-    st.session_state.csv_insights = None
+@st.cache_resource(show_spinner="Loading embedding model...")
+def load_embedding_model() -> SentenceTransformer:
+    """Load all-MiniLM-L6-v2 on CPU once per Streamlit worker process."""
+    return SentenceTransformer(
+        config.EMBEDDING_MODEL_NAME,
+        device=config.MODEL_DEVICE,
+    )
 
+
+@st.cache_resource(show_spinner="Loading cross-encoder reranker...")
+def load_reranker_model() -> CrossEncoder:
+    """Load ms-marco-MiniLM-L-6-v2 on CPU once per Streamlit worker process."""
+    return CrossEncoder(
+        config.RERANKER_MODEL_NAME,
+        device=config.MODEL_DEVICE,
+    )
+
+
+@st.cache_resource
+def load_chroma_collection():
+    """Initialize persistent ChromaDB collection once per worker process."""
+    return get_chroma_collection(
+        persist_path=config.CHROMA_DB_PATH,
+        collection_name=config.CHROMA_COLLECTION_NAME,
+    )
+
+
+@st.cache_resource(max_entries=3)
+def load_bm25_index_cached(doc_id: str) -> BM25DocumentIndex:
+    """Load persisted per-document BM25 index with bounded LRU cache."""
+    return BM25DocumentIndex.load(doc_id=doc_id, bm25_dir=config.BM25_INDEX_DIR)
+
+
+def save_uploaded_pdf_streaming(uploaded_pdf) -> tuple[str, Path]:
+    """Stream uploaded PDF to disk in 1 MB chunks while computing SHA-256."""
+    upload_dir = Path(config.UPLOAD_DIR)
+    upload_dir.mkdir(parents=True, exist_ok=True)
+
+    hasher = hashlib.sha256()
+    tmp_path = upload_dir / f"tmp_{uuid4().hex}.pdf"
+    uploaded_pdf.seek(0)
+
+    with open(tmp_path, "wb") as out_fh:
+        while block := uploaded_pdf.read(1024 * 1024):
+            hasher.update(block)
+            out_fh.write(block)
+
+    doc_id = hasher.hexdigest()
+    final_path = upload_dir / f"{doc_id}.pdf"
+    if final_path.exists():
+        tmp_path.unlink(missing_ok=True)
+    else:
+        tmp_path.replace(final_path)
+
+    return doc_id, final_path
+
+
+def _format_score(value: float | None, precision: int = 4) -> str:
+    if value is None:
+        return "—"
+    return f"{value:.{precision}f}"
+
+
+def _render_provider_badge(provider: str, model: str) -> None:
+    color_map = {
+        "Gemini": ("#0f5132", "#d1e7dd"),
+        "Groq": ("#084298", "#cfe2ff"),
+        "Ollama": ("#664d03", "#fff3cd"),
+        "None": ("#41464b", "#e2e3e5"),
+    }
+    fg, bg = color_map.get(provider, ("#41464b", "#e2e3e5"))
+    st.markdown(
+        f"""
+        <div style="display:inline-flex;align-items:center;gap:8px;padding:4px 12px;
+                    border-radius:999px;background:{bg};color:{fg};font-size:0.85rem;
+                    font-weight:600;margin-bottom:8px;">
+            <span>LLM Provider: {provider}</span>
+            <span style="opacity:0.75;font-weight:500;">({model})</span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+
+# Session State Initialization (kept intentionally lean for Streamlit Cloud RAM)
 if "rag_documents" not in st.session_state:
     st.session_state.rag_documents = {}
 
@@ -78,394 +129,290 @@ if "previous_selected_document" not in st.session_state:
 if "rag_question" not in st.session_state:
     st.session_state.rag_question = ""
 
+if "rag_responses" not in st.session_state:
+    st.session_state.rag_responses = {}
+
 
 # Sidebar
 with st.sidebar:
-    st.title("DataDoc")
-    st.caption("AI Business Intelligence Workspace")
+    st.title(config.APP_NAME)
+    st.caption("Document Intelligence & Hybrid RAG Copilot")
     st.divider()
 
-    st.subheader("Workspace")
-    st.write("Dataset Analytics")
-    st.write("Document Intelligence")
-    st.write("AI Business Insights")
-    st.write("RAG Question Answering")
+    st.subheader("Retrieval Settings")
+    retrieval_choice = st.radio(
+        "Retrieval Mode",
+        options=["Hybrid + Rerank", "Dense Only (Baseline)"],
+        index=0,
+        help=(
+            "Hybrid + Rerank merges top-20 ChromaDB dense and top-20 BM25 results "
+            "via RRF (k=60), then reranks top-10 with Cross-Encoder on CPU to top-5. "
+            "Dense Only returns top-5 ChromaDB vector matches."
+        ),
+    )
+    retrieval_mode: RetrievalMode = (
+        "hybrid" if retrieval_choice == "Hybrid + Rerank" else "dense"
+    )
     st.divider()
 
-    st.subheader("AI Stack")
-    st.success("AI Engine Online")
-    st.caption("Gemini + Ollama fallback")
-    st.caption("Vector Search + ChromaDB")
-    st.caption("Local Embedding Retrieval")
-    st.caption("Multi-document RAG")
+    st.subheader("RAG Stack")
+    st.success("Hybrid Pipeline Ready")
+    st.caption(f"Dense: {config.EMBEDDING_MODEL_NAME} (CPU)")
+    st.caption("Sparse: BM25Okapi (alphanumeric)")
+    st.caption("Fusion: RRF (k=60)")
+    st.caption(f"Reranker: {config.RERANKER_MODEL_NAME} (CPU)")
+    st.caption("LLM Router: Gemini → Groq → Ollama")
     st.divider()
-    st.caption("DataDoc v1.0")
+    st.caption(f"{config.APP_NAME} v{config.APP_VERSION}")
 
 
 # Hero Header
 left, right = st.columns([4.5, 1.5])
 with left:
-    st.title("DataDoc")
-    st.subheader("AI Business Intelligence & Document Intelligence Copilot")
+    st.title(config.APP_NAME)
+    st.subheader(config.APP_TITLE)
     st.caption(
-        "Analyze datasets, generate business insights, and ask grounded questions across your documents."
+        "Upload multi-page PDFs and ask strictly grounded questions with "
+        "page-level citations, hybrid retrieval, and cross-encoder reranking."
     )
 
 with right:
-    st.metric("AI Engine", "ONLINE", "Gemini + Ollama")
+    st.metric("Retrieval Mode", "Hybrid" if retrieval_mode == "hybrid" else "Dense")
 
 st.divider()
 
-
-# Top KPI Strip
-kpi1, kpi2, kpi3, kpi4 = st.columns(4)
-with kpi1:
-    st.metric("Analytics", "READY")
-with kpi2:
-    st.metric("Documents", len(st.session_state.rag_documents))
-with kpi3:
-    st.metric("RAG", "READY")
-with kpi4:
-    st.metric("AI", "ACTIVE")
-
-st.write("")
-
-
-# Main Navigation Tabs
-dataset_tab, document_tab = st.tabs(
-    [
-        "Dataset Analytics",
-        "Document Intelligence",
-    ]
+# Document Upload
+st.header("Document Intelligence")
+uploaded_pdfs = st.file_uploader(
+    "Upload your PDF files",
+    type=["pdf"],
+    accept_multiple_files=True,
+    key="pdf_uploader",
 )
 
+if uploaded_pdfs:
+    embedding_model = load_embedding_model()
+    collection = load_chroma_collection()
 
-# Tab 1: Dataset Analytics
-with dataset_tab:
-    st.header("Dataset Analytics")
-    st.caption(
-        "Upload a CSV to profile the data, visualize patterns, and generate AI-powered business insights."
-    )
-
-    uploaded_file = st.file_uploader(
-        "Upload your CSV file",
-        type=["csv"],
-        key="csv_uploader",
-    )
-
-    if uploaded_file:
-        try:
-            file_bytes = uploaded_file.getvalue()
-            csv_file_id = hashlib.sha256(file_bytes).hexdigest()
-            df = pd.read_csv(uploaded_file)
-        except Exception as e:
-            st.error("Unable to read the CSV file.")
-            st.caption(f"Reason: {str(e)}")
-            st.stop()
-
-        # SHA-256 based new CSV detection
-        is_new_csv = st.session_state.csv_file_id != csv_file_id
-        if is_new_csv:
-            st.session_state.csv_file_id = csv_file_id
-            st.session_state.csv_insights = None
-
-        st.success(f"Dataset loaded: {uploaded_file.name}")
-
-        # Dataset KPI Strip
-        rows = len(df)
-        columns = len(df.columns)
-        missing = int(df.isna().sum().sum())
-        duplicates = int(df.duplicated().sum())
-
-        data_kpi1, data_kpi2, data_kpi3, data_kpi4 = st.columns(4)
-        with data_kpi1:
-            st.metric("Rows", f"{rows:,}")
-        with data_kpi2:
-            st.metric("Columns", columns)
-        with data_kpi3:
-            st.metric("Missing Values", missing)
-        with data_kpi4:
-            st.metric("Duplicate Rows", duplicates)
-
-        st.write("")
-
-        # Dataset Preview
-        with st.container(border=True):
-            st.subheader("Dataset Preview")
-            st.dataframe(
-                df,
-                use_container_width=True,
-                height=360,
-            )
-
-        # Dataset Summary Profiler
-        with st.expander("Dataset Profile", expanded=True):
-            show_dataset_summary(df)
-
-        # Visual Analytics Charts
-        st.subheader("Visual Analytics")
-        chart_tab1, chart_tab2, chart_tab3, chart_tab4 = st.tabs(
-            [
-                "Missing Values",
-                "Data Types",
-                "Correlation",
-                "Distributions",
-            ]
-        )
-
-        with chart_tab1:
-            show_missing_value_chart(df)
-
-        with chart_tab2:
-            show_data_type_chart(df)
-
-        with chart_tab3:
-            show_correlation_heatmap(df)
-
-        with chart_tab4:
-            show_histogram(df)
-
-        # AI Business Insights
-        st.subheader("AI Business Insights")
-
-        if is_new_csv or st.session_state.csv_insights is None:
-            try:
-                with st.spinner("Analyzing dataset..."):
-                    st.session_state.csv_insights = run_ai_analysis(df)
-            except Exception:
-                st.warning("AI Business Insights are currently unavailable.")
-                st.caption("Dataset analysis and visualizations are still available.")
-                st.session_state.csv_insights = None
-
-        insights = st.session_state.csv_insights
-
-        if insights:
-            insight1, insight2, insight3, insight4 = st.tabs(
-                [
-                    "Executive Summary",
-                    "Important Trends",
-                    "Business Risks",
-                    "Recommendations",
-                ]
-            )
-
-            with insight1:
-                with st.container(border=True):
-                    st.write(insights.executive_summary)
-
-            with insight2:
-                with st.container(border=True):
-                    for trend in insights.important_trends:
-                        st.write(f"• {fix_ai_wording(trend)}")
-
-            with insight3:
-                with st.container(border=True):
-                    for risk in insights.business_risks:
-                        st.write(f"• {risk}")
-
-            with insight4:
-                with st.container(border=True):
-                    for recommendation in insights.recommendations:
-                        st.write(f"• {recommendation}")
-
-    else:
-        st.info("Upload a CSV file to activate Dataset Analytics.")
-
-
-# Tab 2: Document Intelligence (RAG)
-with document_tab:
-    st.header("Document Intelligence")
-    st.caption(
-        "Upload one or more PDFs and ask questions using document-grounded retrieval."
-    )
-
-    uploaded_pdfs = st.file_uploader(
-        "Upload your PDF files",
-        type=["pdf"],
-        accept_multiple_files=True,
-        key="pdf_uploader",
-    )
-
-    if uploaded_pdfs:
-        for uploaded_pdf in uploaded_pdfs:
-            file_bytes = uploaded_pdf.getvalue()
-            file_id = hashlib.sha256(file_bytes).hexdigest()
-
-            if file_id not in st.session_state.rag_documents:
-                Path("tests").mkdir(exist_ok=True)
-                pdf_path = Path("tests") / f"uploaded_{file_id}.pdf"
-
-                with open(pdf_path, "wb") as f:
-                    f.write(file_bytes)
-
-                with st.spinner(f"Processing {uploaded_pdf.name}..."):
-                    try:
-                        collection = build_rag_index(
-                            str(pdf_path),
-                            file_id,
-                            uploaded_pdf.name,
-                        )
-                    except Exception as e:
-                        st.error(f"Could not process {uploaded_pdf.name}.")
-                        st.caption(f"Reason: {str(e)}")
-                        continue
-
-                st.session_state.rag_documents[file_id] = {
-                    "document_id": file_id,
-                    "document_name": uploaded_pdf.name,
-                    "pdf_path": str(pdf_path),
-                    "collection": collection,
-                }
-
-                st.success(f"{uploaded_pdf.name} processed successfully!")
-
-    # Document Workspace
-    if st.session_state.rag_documents:
-        st.subheader("Document Workspace")
-
-        document_ids = list(st.session_state.rag_documents.keys())
-        document_names = [
-            st.session_state.rag_documents[doc_id]["document_name"]
-            for doc_id in document_ids
-        ]
-
-        selected_name = st.selectbox(
-            "Select a document",
-            document_names,
-            key="selected_document",
-        )
-
-        selected_index = document_names.index(selected_name)
-        selected_document_id = document_ids[selected_index]
-
-        previous_selected_document = st.session_state.get(
-            "previous_selected_document"
-        )
-        if (
-            previous_selected_document is not None
-            and previous_selected_document != selected_document_id
-        ):
-            st.session_state.rag_question = ""
-
-        st.session_state.previous_selected_document = selected_document_id
-        selected_document = st.session_state.rag_documents[selected_document_id]
-        collection = selected_document["collection"]
-        pdf_path = selected_document["pdf_path"]
-
-        # Document Status
-        doc1, doc2, doc3 = st.columns(3)
-        with doc1:
-            st.metric("Selected", selected_document["document_name"])
-        with doc2:
-            st.metric("Status", "READY")
-        with doc3:
-            st.metric("RAG", "ENABLED")
-
-        try:
-            documents = load_pdf(pdf_path)
-            chunks = create_chunks(documents)
-        except Exception as e:
-            st.error("Unable to read the selected PDF.")
-            st.caption(f"Reason: {str(e)}")
-            st.stop()
-
-        if not documents:
-            st.warning("No readable text was found in this PDF.")
-            st.info(
-                "The PDF may be scanned, empty, or contain text that cannot be extracted."
-            )
-            st.stop()
-
-        if not chunks:
-            st.warning("No text chunks could be created from this PDF.")
-            st.stop()
-
-        # Document Metrics
-        doc_kpi1, doc_kpi2, doc_kpi3 = st.columns(3)
-        with doc_kpi1:
-            st.metric("Pages", len(documents))
-        with doc_kpi2:
-            st.metric("Chunks", len(chunks))
-        with doc_kpi3:
-            st.metric("Documents Loaded", len(st.session_state.rag_documents))
-
-        # Chunk Preview
-        with st.expander("Preview Extracted Content"):
-            first_chunk = chunks[0]
-            st.write(f"**Page:** {first_chunk['page_number']}")
-            st.text_area(
-                "First extracted chunk",
-                first_chunk["text"],
-                height=240,
-                disabled=True,
-            )
-
-        # Question Answering
-        st.subheader("Ask Your Document")
-        st.caption(
-            "Ask a question and receive an answer grounded in retrieved document context."
-        )
-
-        question = st.text_input(
-            "Your question",
-            key="rag_question",
-            placeholder="Example: What does the Routh-Hurwitz criterion determine?",
-            label_visibility="collapsed",
-        )
-
-        ask_btn = st.button(
-            "Ask Question",
-            type="primary",
-            use_container_width=True,
-        )
-
-        if ask_btn:
-            if not question.strip():
-                st.warning("Please enter a question first.")
-            else:
+    for uploaded_pdf in uploaded_pdfs:
+        doc_id, pdf_path = save_uploaded_pdf_streaming(uploaded_pdf)
+        existing_meta = st.session_state.rag_documents.get(doc_id)
+        if not existing_meta or existing_meta.get("parser_version") != config.PARSER_VERSION:
+            with st.spinner(f"Indexing {uploaded_pdf.name}..."):
                 try:
-                    with st.spinner("Searching document and generating answer..."):
-                        answer, sources = ask_rag_question(
-                            collection,
-                            question,
-                            selected_document_id,
-                        )
-                except Exception as e:
-                    st.error("Unable to generate an answer.")
-                    st.caption(f"Reason: {str(e)}")
-                    st.stop()
+                    result = ingest_pdf(
+                        pdf_path=pdf_path,
+                        doc_id=doc_id,
+                        source_file=uploaded_pdf.name,
+                        collection=collection,
+                        embedding_model=embedding_model,
+                        bm25_dir=config.BM25_INDEX_DIR,
+                    )
+                except Exception as exc:
+                    st.error(f"Could not process {uploaded_pdf.name}.")
+                    st.caption(f"Reason: {exc}")
+                    continue
 
-                # AI Answer
-                st.subheader("AI Answer")
-                with st.container(border=True):
-                    st.write(answer)
+            st.session_state.rag_documents[doc_id] = {
+                "doc_id": result.doc_id,
+                "source_file": result.source_file,
+                "page_count": result.page_count,
+                "chunk_count": result.chunk_count,
+                "preview_page": result.preview_page,
+                "preview_text": result.preview_text,
+                "parser_version": result.parser_version,
+            }
+            st.success(f"{uploaded_pdf.name} indexed ({result.chunk_count} chunks).")
 
-                # Retrieved Sources
-                st.subheader("Retrieved Sources")
-                displayed_pages = set()
-                source_columns = st.columns(
-                    min(max(len(sources), 1), 4)
-                )
-                source_index = 0
 
-                for source in sources:
-                    page_number = source["page_number"]
-                    if page_number not in displayed_pages:
-                        with source_columns[source_index % len(source_columns)]:
-                            st.info(f"Page {page_number}")
-                        displayed_pages.add(page_number)
-                        source_index += 1
+# Document Workspace & Q&A
+if st.session_state.rag_documents:
+    st.subheader("Document Workspace")
 
-    else:
-        st.info(
-            "Upload one or more PDF files above to start document question answering."
+    doc_ids = list(st.session_state.rag_documents.keys())
+    doc_labels = [
+        st.session_state.rag_documents[did]["source_file"] for did in doc_ids
+    ]
+
+    selected_label = st.selectbox(
+        "Select a document",
+        options=doc_labels,
+        key="selected_document",
+    )
+    selected_idx = doc_labels.index(selected_label)
+    selected_doc_id = doc_ids[selected_idx]
+    selected_doc = st.session_state.rag_documents[selected_doc_id]
+
+    if (
+        st.session_state.previous_selected_document is not None
+        and st.session_state.previous_selected_document != selected_doc_id
+    ):
+        st.session_state.rag_question = ""
+    st.session_state.previous_selected_document = selected_doc_id
+
+    # Document KPIs
+    kpi1, kpi2, kpi3, kpi4 = st.columns(4)
+    with kpi1:
+        st.metric("Document", selected_doc["source_file"])
+    with kpi2:
+        st.metric("Pages", selected_doc["page_count"])
+    with kpi3:
+        st.metric("Chunks", selected_doc["chunk_count"])
+    with kpi4:
+        st.metric("Documents Loaded", len(st.session_state.rag_documents))
+
+    with st.expander("Preview Extracted Content"):
+        st.write(f"**Page:** {selected_doc['preview_page']}")
+        st.text_area(
+            "First extracted chunk",
+            selected_doc["preview_text"],
+            height=200,
+            disabled=True,
         )
 
+    st.subheader("Ask Your Document")
+    st.caption(
+        "Answers are strictly grounded in retrieved chunks with [Page X] citations."
+    )
+
+    question = st.text_input(
+        "Your question",
+        key="rag_question",
+        placeholder="Example: What does section 4.2(b) specify?",
+        label_visibility="collapsed",
+    )
+
+    ask_btn = st.button(
+        "Ask Question",
+        type="primary",
+        use_container_width=True,
+    )
+
+    if ask_btn:
+        if not question.strip():
+            st.warning("Please enter a question first.")
+        else:
+            try:
+                embedding_model = load_embedding_model()
+                collection = load_chroma_collection()
+                bm25_index = load_bm25_index_cached(selected_doc_id)
+                reranker = load_reranker_model() if retrieval_mode == "hybrid" else None
+
+                with st.spinner("Retrieving context and generating grounded answer..."):
+                    rag_result = query_document(
+                        question=question,
+                        doc_id=selected_doc_id,
+                        retrieval_mode=retrieval_mode,
+                        collection=collection,
+                        bm25_index=bm25_index,
+                        embedding_model=embedding_model,
+                        reranker=reranker,
+                    )
+
+                st.session_state.rag_responses[selected_doc_id] = {
+                    "answer": rag_result.answer,
+                    "provider": rag_result.provider,
+                    "model": rag_result.model,
+                    "retrieval_mode": rag_result.retrieval_mode,
+                    "latencies": {
+                        "retrieval_ms": rag_result.latencies.retrieval_ms,
+                        "rerank_ms": rag_result.latencies.rerank_ms,
+                        "llm_ms": rag_result.latencies.llm_ms,
+                        "total_ms": rag_result.latencies.total_ms,
+                    },
+                    "attempts": rag_result.attempts,
+                    "sources": [
+                        {
+                            "chunk_id": s.chunk_id,
+                            "page_number": s.page_number,
+                            "source_file": s.source_file,
+                            "text": s.text,
+                            "dense_score": s.dense_score,
+                            "bm25_score": s.bm25_score,
+                            "rrf_score": s.rrf_score,
+                            "rerank_score": s.rerank_score,
+                        }
+                        for s in rag_result.sources
+                    ],
+                }
+            except Exception as exc:
+                st.error("Unable to generate an answer.")
+                st.caption(f"Reason: {exc}")
+
+    # Render latest response for the selected document
+    latest = st.session_state.rag_responses.get(selected_doc_id)
+    if latest:
+        st.subheader("AI Answer")
+        _render_provider_badge(latest["provider"], latest["model"])
+
+        with st.container(border=True):
+            st.write(latest["answer"])
+
+        # Per-stage latency display
+        lat = latest["latencies"]
+        l1, l2, l3, l4 = st.columns(4)
+        with l1:
+            st.metric("Retrieval", f"{lat['retrieval_ms']:.1f} ms")
+        with l2:
+            st.metric("Rerank", f"{lat['rerank_ms']:.1f} ms")
+        with l3:
+            st.metric("LLM", f"{lat['llm_ms']:.1f} ms")
+        with l4:
+            st.metric("Total", f"{lat['total_ms']:.1f} ms")
+
+        # Expandable Source Viewer
+        sources = latest["sources"]
+        cited_pages = sorted({s["page_number"] for s in sources})
+        pages_summary = ", ".join(f"Page {p}" for p in cited_pages) if cited_pages else "None"
+
+        with st.expander(f"View Sources ({len(sources)} chunks • {pages_summary})", expanded=False):
+            if not sources:
+                st.info("No matching document chunks were retrieved.")
+            else:
+                for idx, src in enumerate(sources, start=1):
+                    score_parts = [f"**Page {src['page_number']}**"]
+                    if src["rerank_score"] is not None:
+                        score_parts.append(f"Rerank: `{_format_score(src['rerank_score'])}`")
+                    if src["rrf_score"] is not None:
+                        score_parts.append(f"RRF: `{_format_score(src['rrf_score'])}`")
+                    if src["dense_score"] is not None:
+                        score_parts.append(f"Dense: `{_format_score(src['dense_score'])}`")
+                    if src["bm25_score"] is not None:
+                        score_parts.append(f"BM25: `{_format_score(src['bm25_score'], 2)}`")
+
+                    st.markdown(f"**Source {idx}** — " + " | ".join(score_parts))
+                    st.caption(f"Chunk ID: `{src['chunk_id']}` • File: `{src['source_file']}`")
+                    st.text(src["text"])
+                    if idx < len(sources):
+                        st.divider()
+
+        # Expandable Router Diagnostics
+        attempts = latest.get("attempts") or []
+        with st.expander("Router Diagnostics", expanded=False):
+            if not attempts:
+                st.caption("No LLM router attempts were needed for this response.")
+            else:
+                for att in attempts:
+                    status = att.get("status", "unknown")
+                    provider_name = att.get("provider", "Unknown")
+                    model_name = att.get("model", "")
+                    reason = att.get("reason") or "ok"
+                    latency_val = att.get("latency_ms", 0.0)
+                    detail = att.get("detail") or ""
+
+                    st.markdown(
+                        f"**{provider_name}** (`{model_name}`) — "
+                        f"`{status}` | Reason: `{reason}` | `{latency_val:.1f} ms`"
+                    )
+                    if detail and status != "success":
+                        st.caption(detail)
+else:
+    st.info("Upload one or more PDF files above to start document question answering.")
 
 # Footer
 st.divider()
 footer_left, footer_right = st.columns([5, 1])
 with footer_left:
-    st.caption("DataDoc • AI Business Intelligence & Document Intelligence")
+    st.caption(config.APP_TITLE)
 with footer_right:
-    st.caption("v1.0")
+    st.caption(f"v{config.APP_VERSION}")
